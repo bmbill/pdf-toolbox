@@ -1,0 +1,20 @@
+{
+  "name": "PDF 工具箱",
+  "short_name": "PDF 工具箱",
+  "description": "在瀏覽器本機擷取、刪除、旋轉、合併與重排 PDF 頁面，無需上傳。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1117",
+  "theme_color": "#1f6feb",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

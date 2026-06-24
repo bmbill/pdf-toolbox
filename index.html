@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f6feb" />
+  <title>PDF 工具箱</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="28" height="28" />
+      <span>PDF 工具箱</span>
+    </div>
+    <span id="installHint" class="install-hint" hidden>可安裝為 App</span>
+    <button id="installBtn" class="btn btn-ghost" hidden>安裝</button>
+  </header>
+
+  <main>
+    <!-- 起始拖放區 -->
+    <section id="dropZone" class="dropzone">
+      <div class="dropzone-inner">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>載入 PDF 檔案</h2>
+        <p>點擊選擇，或將 PDF 拖放到這裡</p>
+        <p class="muted">所有處理都在本機瀏覽器完成，檔案不會上傳。</p>
+        <button id="pickBtn" class="btn btn-primary">選擇 PDF</button>
+      </div>
+    </section>
+
+    <!-- 編輯區 -->
+    <section id="editor" hidden>
+      <div class="toolbar" id="toolbar">
+        <div class="toolbar-group">
+          <button id="addBtn" class="btn" title="再載入其他 PDF 一起合併">＋ 載入 / 合併</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="selectAllBtn" class="btn btn-ghost">全選</button>
+          <button id="clearSelBtn" class="btn btn-ghost">取消選取</button>
+          <span id="selCount" class="sel-count">已選 0 頁</span>
+        </div>
+        <div class="toolbar-group">
+          <input id="rangeInput" class="range-input" type="text" placeholder="頁碼 如 1-5, 8" title="輸入頁碼範圍快速選取，例如 1-5, 8, 11-13" />
+          <button id="rangeBtn" class="btn" title="依輸入的頁碼選取頁面">選取範圍</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="rotateLeftBtn" class="btn" title="選取頁面向左旋轉">↺ 左轉</button>
+          <button id="rotateRightBtn" class="btn" title="選取頁面向右旋轉">↻ 右轉</button>
+          <button id="watermarkBtn" class="btn" title="為選取或全部頁面加上文字浮水印">💧 浮水印</button>
+          <button id="splitBtn" class="btn" title="將 PDF 分割成多個檔案並打包下載">✂ 分割</button>
+          <button id="deleteBtn" class="btn btn-danger" title="刪除選取頁面">🗑 刪除</button>
+        </div>
+        <div class="toolbar-group toolbar-actions">
+          <button id="extractBtn" class="btn btn-primary" title="只匯出選取頁面">擷取選取頁面</button>
+          <button id="exportBtn" class="btn btn-primary" title="匯出目前所有頁面（含排序、旋轉與浮水印）">匯出全部</button>
+        </div>
+      </div>
+      <p class="hint">點縮圖選取頁面 · 拖曳縮圖可調整順序 · 擷取單頁＝只選 1 頁、擷取多頁＝選多頁</p>
+      <div id="pageGrid" class="page-grid"></div>
+    </section>
+  </main>
+
+  <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+  <div id="toast" class="toast" hidden></div>
+  <div id="overlay" class="overlay" hidden>
+    <div class="spinner"></div>
+    <span id="overlayText">處理中…</span>
+  </div>
+
+  <!-- 浮水印設定 -->
+  <div id="wmModal" class="modal" hidden>
+    <div class="modal-card">
+      <h3>加入文字浮水印</h3>
+      <label>浮水印文字
+        <input id="wmText" type="text" placeholder="例如：機密 / DRAFT" value="機密" />
+      </label>
+      <div class="modal-row">
+        <label>字級
+          <input id="wmSize" type="number" min="8" max="200" value="60" />
+        </label>
+        <label>角度°
+          <input id="wmAngle" type="number" min="-90" max="90" value="45" />
+        </label>
+        <label>顏色
+          <input id="wmColor" type="color" value="#888888" />
+        </label>
+      </div>
+      <label>透明度 <span id="wmOpacityVal">0.30</span>
+        <input id="wmOpacity" type="range" min="0.05" max="1" step="0.05" value="0.3" />
+      </label>
+      <fieldset class="modal-radio">
+        <legend>套用對象</legend>
+        <label><input type="radio" name="wmTarget" value="selected" /> 選取頁面</label>
+        <label><input type="radio" name="wmTarget" value="all" checked /> 全部頁面</label>
+      </fieldset>
+      <p class="modal-note">浮水印會在匯出／擷取／分割時寫入。輸入空白文字並套用可移除浮水印。</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="wmModal">取消</button>
+        <button id="wmApply" class="btn btn-primary">套用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分割設定 -->
+  <div id="splitModal" class="modal" hidden>
+    <div class="modal-card">
+      <h3>分割成多個 PDF</h3>
+      <fieldset class="modal-radio">
+        <legend>分割方式</legend>
+        <label><input type="radio" name="splitMode" value="everyN" checked /> 每
+          <input id="splitN" type="number" min="1" value="1" class="inline-num" /> 頁一個檔案</label>
+        <label><input type="radio" name="splitMode" value="each" /> 每頁各自一個檔案</label>
+        <label><input type="radio" name="splitMode" value="selected" /> 以選取頁為起點分段</label>
+      </fieldset>
+      <p class="modal-note">所有分割檔會打包成一個 ZIP 下載。</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="splitModal">取消</button>
+        <button id="splitGo" class="btn btn-primary">分割並下載 ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
